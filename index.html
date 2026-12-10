@@ -227,7 +227,7 @@ function desenhar(){
  s.innerHTML=o;
 }
 function tabela(){
- const L=D.linhas,cols=st.v==='dia'?[['Planejado','p'],['Manhã','m',1],['Tarde','t',1],['Noite','n',1],['Realizado','r'],['Diferença','dif',1]]
+ const L=D.linhas,cols=st.v==='dia'?[['Planejado','p'],['Realizado','r'],['Diferença','dif',1]]
   :st.v==='semana'?[['Plano semana','pc',1],['Plan. acumulado','p'],['Realizado','r'],['Diferença','dif',1]]:[['Planejado','p'],['Realizado','r'],['Diferença','dif',1]];
  const q=st.q.trim().toLowerCase(),R=L.map((l,i)=>rec(i));
  const bate=i=>{if(!q)return true;for(let j=i;j!=null;j=D.pai[j])if((L[j].a+' '+L[j].d+' '+curto(j)).toLowerCase().includes(q))return true;return false};
