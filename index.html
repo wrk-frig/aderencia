@@ -48,7 +48,7 @@ main{padding:18px max(4vw,16px) 40px}
 .card[aria-pressed=true]{border-color:var(--roxo)}
 .card h2{margin:0;font-size:15px;font-weight:700;color:var(--mut)}
 .big{font-size:clamp(34px,5vw,52px);font-weight:800;line-height:1.05;margin:4px 0 6px;white-space:nowrap}
-.big.plano{color:var(--ink)}.big .u{font-size:.42em;font-weight:600;color:var(--mut)}
+.big.plano{color:var(--ink);font-size:clamp(26px,3.4vw,40px)}.big .u{font-size:.42em;font-weight:600;color:var(--mut)}
 .chips button.fut{border-style:dashed}
 .card .kv{font-size:14px;color:var(--mut)}
 .card .kv b{color:var(--ink);font-weight:600;white-space:nowrap}
@@ -136,6 +136,7 @@ const nf=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
 const DS=['dom','seg','ter','qua','qui','sex','sáb'];
 const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const prevD=d=>!!(D&&D.fimSemRef&&d>D.fimSemRef);   // dia da semana seguinte = prévia
 const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let D=null,st={v:'dia',dia:null,sem:null,mes:null,foco:null,q:'',fora:false,open:new Set()};
 try{const s=JSON.parse(localStorage.getItem('aderencia')||'{}');if(s.v)st.v=s.v;if(s.fora)st.fora=true;if(s.turnos)st.turnos=true}catch(e){}
@@ -170,7 +171,9 @@ function preparar(prim){
   [f(l=>l.a==='LINHA'&&/^corte\b/i.test(l.d)),'Corte'],[f(l=>l.a==='TOTAL'&&/industrializ/i.test(l.d)),'Industrializados']].filter(c=>c[0]>=0);
  // dias até hoje + dias futuros que já têm plano (resto da semana do plano)
  D.diasV=D.dias.filter(d=>d.d<=D.ref||d.v.some(v=>Array.isArray(v)&&v[0]>0));
- D.semV=D.semanas.filter(s=>s.ini<=D.ref);
+ D.semV=D.semanas;
+ // prévia = semana depois da semana de hoje (plano ainda não validado; validação na sexta)
+ D.fimSemRef=addD(D.ref,6-((dt(D.ref).getDay()+6)%7));
  // grupo (LINHA/PROCESSO/...) > subgrupo MP > SKU
  let g1=-1,g2=-1;const kids={};
  D.tipo=L.map((l,i)=>{
@@ -182,7 +185,7 @@ function preparar(prim){
  D.pai=[];D.kids=kids;Object.keys(kids).forEach(g=>kids[g].forEach(k=>D.pai[k]=+g));
  const fech=D.diasV.filter(d=>d.d<D.ref);
  if(prim||!D.diasV.some(d=>d.d===st.dia))st.dia=(fech.length?fech[fech.length-1]:D.diasV[D.diasV.length-1]||{}).d;
- if(prim||!D.semV.some(s=>s.ini===st.sem))st.sem=(D.semV[D.semV.length-1]||{}).ini;
+ if(prim||!D.semV.some(s=>s.ini===st.sem)){const at=D.semV.filter(s=>s.ini<=D.ref);st.sem=(at[at.length-1]||D.semV[0]||{}).ini}
  if(prim||!D.meses.some(m=>m.ini===st.mes))st.mes=(D.meses[D.meses.length-1]||{}).ini;
  if(st.foco==null&&D.cards.length)st.foco=D.cards[0][0];
  const g=dt(D.gerado.slice(0,10));
@@ -196,26 +199,29 @@ function rec(i){
   const r={p:v[0],m:v[1],t:v[2],n:v[3],r:v[4],a:v[5]};if(st.dia===D.ref&&!(r.r>0))r.a=null;
   if(st.dia>D.ref){r.m=r.t=r.n=r.r=r.a=null}   // dia futuro: só o plano
   return r}
- if(st.v==='semana'){const s=D.semanas.find(x=>x.ini===st.sem),v=s&&s.v[i];return v?{pc:v[0],p:v[1],r:v[2],a:v[3]}:null}
+ if(st.v==='semana'){const s=D.semanas.find(x=>x.ini===st.sem),v=s&&s.v[i];if(!v)return null;
+  return s.ini>D.ref?{pc:v[0],p:v[0],r:null,a:null}:{pc:v[0],p:v[1],r:v[2],a:v[3]}}   // prévia: só o plano
  const m=D.meses.find(x=>x.ini===st.mes),v=m&&m.v[i];return v?{p:v[0],r:v[1],a:v[2]}:null;
 }
 function periodo(){
- if(st.v==='dia'){const p=st.dia===D.ref,f=st.dia>D.ref;return`${DS[dt(st.dia).getDay()]} ${dm(st.dia)}${p?' · hoje, parcial: turnos ainda em apontamento':f?' · plano futuro: dia ainda não produzido':''}`}
+ if(st.v==='dia'){const p=st.dia===D.ref,f=st.dia>D.ref,pv=prevD(st.dia);return`${DS[dt(st.dia).getDay()]} ${dm(st.dia)}${p?' · hoje, parcial: turnos ainda em apontamento':pv?' · prévia do plano da próxima semana (pode mudar até a validação de sexta)':f?' · plano futuro: dia ainda não produzido':''}`}
+ if(st.v==='semana'&&st.sem>D.ref){const s=D.semanas.find(x=>x.ini===st.sem);return s?`Semana de ${dm(s.ini)} a ${dm(s.fim)} · prévia do plano (pode mudar até a validação de sexta)`:''}
  if(st.v==='semana'){const s=D.semanas.find(x=>x.ini===st.sem);if(!s)return'';const ate=s.fim<D.ref?s.fim:addD(D.ref,-1);
   return`Semana de ${dm(s.ini)} a ${dm(s.fim)} · `+(ate<s.ini?'ainda sem dia fechado':(s.fim<D.ref?'semana fechada':'acumulado até '+dm(ate)))}
  const m=D.meses.find(x=>x.ini===st.mes);return m?'Mês '+m.nome:'';
 }
 function chips(){
  let it=[];
- if(st.v==='dia')it=D.diasV.map(d=>[d.d,`${DS[dt(d.d).getDay()]} <small>${dm(d.d)}</small>`+(d.d===D.ref?' <small>· hoje</small>':d.d>D.ref?' <small>· plano</small>':''),d.d===st.dia,d.d>D.ref]);
- else if(st.v==='semana')it=D.semV.map(s=>[s.ini,`${dm(s.ini)} <small>a ${dm(s.fim)}</small>`,s.ini===st.sem]);
+ if(st.v==='dia')it=D.diasV.map(d=>[d.d,`${DS[dt(d.d).getDay()]} <small>${dm(d.d)}</small>`+(d.d===D.ref?' <small>· hoje</small>':prevD(d.d)?' <small>· prévia</small>':d.d>D.ref?' <small>· plano</small>':''),d.d===st.dia,d.d>D.ref]);
+ else if(st.v==='semana')it=D.semV.map(s=>[s.ini,`${dm(s.ini)} <small>a ${dm(s.fim)}</small>`+(s.ini>D.ref?' <small>· prévia</small>':''),s.ini===st.sem,s.ini>D.ref]);
  else it=D.meses.map(m=>[m.ini,esc(m.nome),m.ini===st.mes]);
  return`<div class="chips" id="chips">${it.map(c=>`<button data-k="${c[0]}" aria-pressed="${c[2]}"${c[3]?' class="fut"':''}>${c[1]}</button>`).join('')}</div>`;
 }
 function cards(){
- const fut=st.v==='dia'&&st.dia>D.ref;
+ const fut=(st.v==='dia'&&st.dia>D.ref)||(st.v==='semana'&&st.sem>D.ref);
+ const rotulo=st.v==='semana'?'Plano da semana (prévia)':prevD(st.dia)?'Prévia do plano do dia':'Planejado para o dia';
  return`<div class="cards">${D.cards.map(([i,nome])=>{const r=rec(i),a=r&&r.a,f=faixa(a),w=a==null?0:Math.min(100,a*100);
-  const kv=fut?(r?'Planejado para o dia':'Sem plano no dia'):r?`Real <b>${num(r.r)}${un(i)}</b> de <b>${num(r.p)}${un(i)}</b>`:'Sem plano no período';
+  const kv=fut?(r?rotulo:'Sem plano'):r?`Real <b>${num(r.r)}${un(i)}</b> de <b>${num(r.p)}${un(i)}</b>`:'Sem plano no período';
   const big=fut?(r?`${num(r.p)}<small class="u">${un(i)}</small>`:'—'):pct(a);
   return`<button class="card" data-i="${i}" aria-pressed="${st.foco===i}"><h2>${esc(nome)}</h2><div class="big ${fut?'plano':f}">${big}</div><div class="kv">${kv}</div><div class="meter"><i style="width:${w}%;background:var(--${f==='na'?'line':f})"></i></div></button>`}).join('')}</div>`;
 }
