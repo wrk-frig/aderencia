@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<!-- de onde vêm os dados: "dados.json" (GitHub Pages) ou "api/dados.php" (servidor com banco) -->
+<meta name="fonte-dados" content="dados.json">
 <title>Aderência ao plano</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -147,11 +149,12 @@ function curto(i){
 
 async function carregar(){
  try{
-  const r=await fetch('dados.json?t='+Date.now(),{cache:'no-store'});
-  if(!r.ok)throw new Error(r.status);
-  const novo=await r.json();
+  const fonte=(document.querySelector('meta[name=fonte-dados]')||{}).content||'dados.json';
+  const r=await fetch(fonte+(fonte.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});
+  const novo=await r.json().catch(()=>null);
+  if(!r.ok||!novo||!novo.linhas)throw new Error((novo&&novo.erro)||('HTTP '+r.status));
   const prim=!D;D=novo;preparar(prim);render();
- }catch(e){if(!D)$('#app').innerHTML='<div class="msg">Não consegui carregar os dados.<br><button id="tenta">Tentar de novo</button></div>',$('#tenta').onclick=carregar}
+ }catch(e){if(!D)$('#app').innerHTML='<div class="msg">Não consegui carregar os dados.<br><small>'+esc(e.message)+'</small><br><button id="tenta">Tentar de novo</button></div>',$('#tenta').onclick=carregar}
 }
 function preparar(prim){
  const L=D.linhas,f=(p)=>L.findIndex(p);
