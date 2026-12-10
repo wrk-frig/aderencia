@@ -83,6 +83,10 @@ tr.c td{background:var(--rb);color:var(--rf);font-weight:400;border-bottom-color
 tr.c.b td{font-weight:700}
 tr.w td{font-weight:400;background:transparent}
 tr.cd .pill{background:#fff}
+/* turnos: só aparecem com "Mostrar turnos", em tom apagado, separados do total */
+td.tn,th.tn{color:var(--mut);font-weight:400}
+tr.c td.tn{color:var(--rf);opacity:.7}
+th.tn:not(.tn+.tn),td.tn:not(.tn+.tn){border-left:2px solid var(--line)}
 tr.c .cab,tr.c .car{color:inherit;opacity:.75}
 @media (prefers-color-scheme:dark){tr.c.cl td{background:color-mix(in srgb,var(--rb) 16%,var(--card));color:var(--ink)}}
 .cod{color:var(--mut);font-size:13px;margin-right:6px}
@@ -130,8 +134,8 @@ const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
 const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let D=null,st={v:'dia',dia:null,sem:null,mes:null,foco:null,q:'',fora:false,open:new Set()};
-try{const s=JSON.parse(localStorage.getItem('aderencia')||'{}');if(s.v)st.v=s.v;if(s.fora)st.fora=true}catch(e){}
-const salvar=()=>{try{localStorage.setItem('aderencia',JSON.stringify({v:st.v,fora:st.fora}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('aderencia')||'{}');if(s.v)st.v=s.v;if(s.fora)st.fora=true;if(s.turnos)st.turnos=true}catch(e){}
+const salvar=()=>{try{localStorage.setItem('aderencia',JSON.stringify({v:st.v,fora:st.fora,turnos:!!st.turnos}))}catch(e){}};
 
 function faixa(a){if(a==null)return'na';const t=D.tol;if(a>=1-t-1e-9&&a<=1+t+1e-9)return'ok';if(a>=1-2*t-1e-9&&a<1-t)return'at';return'bad'}
 const pct=a=>a==null?'—':(a*100).toFixed(1).replace('.',',')+'%';
@@ -227,7 +231,8 @@ function desenhar(){
  s.innerHTML=o;
 }
 function tabela(){
- const L=D.linhas,cols=st.v==='dia'?[['Planejado','p'],['Realizado','r'],['Diferença','dif',1]]
+ // coluna: [título, campo, 1 = some no celular | 2 = turno (só com "Mostrar turnos")]
+ const L=D.linhas,cols=st.v==='dia'?[['Planejado','p'],['Realizado','r'],['Diferença','dif',1]].concat(st.turnos?[['Manhã','m',2],['Tarde','t',2],['Noite','n',2]]:[])
   :st.v==='semana'?[['Plano semana','pc',1],['Plan. acumulado','p'],['Realizado','r'],['Diferença','dif',1]]:[['Planejado','p'],['Realizado','r'],['Diferença','dif',1]];
  const q=st.q.trim().toLowerCase(),R=L.map((l,i)=>rec(i));
  const bate=i=>{if(!q)return true;for(let j=i;j!=null;j=D.pai[j])if((L[j].a+' '+L[j].d+' '+curto(j)).toLowerCase().includes(q))return true;return false};
@@ -248,7 +253,7 @@ function tabela(){
  });
  function linha(i,r,cl,pre,d,attr=''){
   const c=cols.map(([,k,o])=>{let v=r?(k==='dif'?(r.r!=null&&r.p!=null?r.r-r.p:null):r[k]):null;
-   return`<td${o?' class="opt"':''}>${v==null?'':(k==='dif'&&v>0?'+':'')+num(v)}</td>`}).join('');
+   return`<td${o===1?' class="opt"':o===2?' class="tn"':''}>${v==null?'':(k==='dif'&&v>0?'+':'')+num(v)}</td>`}).join('');
   const a=r?r.a:null,f=faixa(a),l=L[i];let sty='';
   if(D.estilo&&D.tipo[i]!=='k'){
    cl=cl.replace(/\b[sm]\b/g,'').trim();
@@ -260,8 +265,9 @@ function tabela(){
  }
  return`<section class="box"><div class="tools"><div><h2>Por linha de produção</h2><p class="hint">Toque numa linha para ver os itens.</p></div>
   <div style="display:flex;flex-wrap:wrap;gap:10px"><input id="q" type="search" placeholder="Buscar item ou código" value="${esc(st.q)}" aria-label="Buscar item">
-  <label><input id="fora" type="checkbox"${st.fora?' checked':''}> Só fora da meta</label></div></div>
-  <div class="scroll"><table><thead><tr><th>Linha / item</th>${cols.map(c=>`<th${c[2]?' class="opt"':''}><span class="hl">${c[0]}</span><span class="hc">${c[0]==='Planejado'||c[0]==='Plan. acumulado'?'Plan.':'Real'}</span></th>`).join('')}<th><span class="hl">Aderência</span><span class="hc">Ader.</span></th></tr></thead><tbody id="tb">${h||'<tr><td colspan="9" class="na">Nada para mostrar neste filtro.</td></tr>'}</tbody></table></div></section>`;
+  <label><input id="fora" type="checkbox"${st.fora?' checked':''}> Só fora da meta</label>
+  ${st.v==='dia'?`<label><input id="turnos" type="checkbox"${st.turnos?' checked':''}> Mostrar turnos</label>`:''}</div></div>
+  <div class="scroll"><table><thead><tr><th>Linha / item</th>${cols.map(c=>`<th${c[2]===1?' class="opt"':c[2]===2?' class="tn"':''}><span class="hl">${c[0]}</span><span class="hc">${({'Planejado':'Plan.','Plan. acumulado':'Plan.','Realizado':'Real'})[c[0]]||c[0]}</span></th>`).join('')}<th><span class="hl">Aderência</span><span class="hc">Ader.</span></th></tr></thead><tbody id="tb">${h||'<tr><td colspan="9" class="na">Nada para mostrar neste filtro.</td></tr>'}</tbody></table></div></section>`;
 }
 function render(){
  if(!D)return;
@@ -281,7 +287,8 @@ $('#app').addEventListener('click',e=>{
 });
 $('#app').addEventListener('keydown',e=>{const g=e.target.closest('tr.g.x');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.click()}});
 $('#app').addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;render()}});
-$('#app').addEventListener('change',e=>{if(e.target.id==='fora'){st.fora=e.target.checked;salvar();render()}});
+$('#app').addEventListener('change',e=>{if(e.target.id==='fora'){st.fora=e.target.checked;salvar();render()}
+ if(e.target.id==='turnos'){st.turnos=e.target.checked;salvar();render()}});
 const ro=new ResizeObserver(()=>desenhar());ro.observe(document.body);
 carregar();
 setInterval(()=>{if(!document.hidden)carregar()},5*60*1000);
