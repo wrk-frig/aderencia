@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Aderência ao plano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quadro de gestão à vista do chão de fábrica — direto, números grandes, sem enfeite.
+   IDEA: o painel da reunião diária: semáforo por área, régua dos dias, lista por linha.
+   PICTURE: régua de aderência diária com a faixa de 95–105% marcada, clicável por dia.
+   COLOUR and TYPE: roxo da PCP (#8C1D78) na faixa do topo; fundo branco; semáforo verde/amarelo/vermelho; Archivo + Inter.
+   LAYOUT: topo roxo com período; cartões das 4 áreas; régua; tabela por linha que abre nos SKUs. */
+:root{--roxo:#8C1D78;--roxo2:#6d145d;--bg:#f7f5f8;--card:#fff;--ink:#1d1420;--mut:#6b6070;--line:#e6e0e8;
+--ok:#1e8e4e;--okbg:#dff3e7;--at:#b97f00;--atbg:#fdf0cf;--bad:#cc3434;--badbg:#fbe0e0;--na:#8a8190;--band:#dff3e7}
+@media (prefers-color-scheme:dark){:root{--bg:#141016;--card:#1e1822;--ink:#f1ecf3;--mut:#a89eae;--line:#342b39;
+--okbg:#163d27;--atbg:#3d3010;--badbg:#45191c;--ok:#4fcf86;--at:#f0b938;--bad:#ff6b6b;--band:#173826}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Archivo,Inter,sans-serif}
+.top{background:var(--roxo);color:#fff;padding:22px max(4vw,16px) 0}
+.wrap{max-width:1240px;margin:0 auto}
+.tt{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-weight:800}
+.sub{opacity:.85;font-size:14px}
+.tabs{display:flex;gap:4px;margin-top:18px}
+.tabs button{appearance:none;border:0;background:transparent;color:#fff;opacity:.8;font:600 16px Inter,sans-serif;
+ padding:12px 18px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs button:focus-visible,.chips button:focus-visible,.card:focus-visible,tr.g:focus-visible{outline:3px solid #f0b938;outline-offset:2px}
+main{padding:18px max(4vw,16px) 40px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;
+ padding:8px 14px;min-height:44px;font:500 15px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.chips small{opacity:.75}
+.per{margin:6px 0 16px;color:var(--mut);font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;text-align:left;
+ color:inherit;font:inherit;position:relative}
+.card[aria-pressed=true]{border-color:var(--roxo)}
+.card h2{margin:0;font-size:15px;font-weight:700;color:var(--mut)}
+.big{font-size:clamp(34px,5vw,52px);font-weight:800;line-height:1.05;margin:4px 0 6px;white-space:nowrap}
+.card .kv{font-size:14px;color:var(--mut)}
+.card .kv b{color:var(--ink);font-weight:600;white-space:nowrap}
+.ok{color:var(--ok)}.at{color:var(--at)}.bad{color:var(--bad)}.na{color:var(--na)}
+.meter{height:8px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.box h2{margin:0 0 4px;font-size:20px}
+.hint{color:var(--mut);font-size:14px;margin:0}
+.fig{position:relative;height:250px;margin-top:8px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px Inter,sans-serif;fill:var(--mut)}
+.fig .bar{cursor:pointer}
+.bar-ok{fill:var(--ok)}.bar-at{fill:var(--at)}.bar-bad{fill:var(--bad)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tools input{font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;
+ background:var(--bg);color:var(--ink);width:min(320px,100%)}
+.tools label{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer;min-height:44px}
+.tools input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--roxo)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:right;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{white-space:normal}
+tr.s td{background:var(--roxo);color:#fff;font-weight:700;border:0}
+tr.s td:first-child{font-family:Archivo,Inter,sans-serif;font-size:16px}
+tr.g td{font-weight:600;background:color-mix(in srgb,var(--roxo) 6%,var(--card))}
+tr.g.m td{background:color-mix(in srgb,var(--roxo) 3%,var(--card))}
+tr.g.x{cursor:pointer}
+td:first-child{padding-left:calc(8px + var(--d,0)*22px)}
+.cab{color:var(--mut);font-size:13px;font-weight:400}
+tr.s .cab{color:#fff;opacity:.8}
+/* destaque vindo da planilha (fundo, letra e negrito de cada linha) */
+tr.c td{background:var(--rb);color:var(--rf);font-weight:400;border-bottom-color:color-mix(in srgb,var(--rf) 12%,transparent)}
+tr.c.b td{font-weight:700}
+tr.w td{font-weight:400;background:transparent}
+tr.cd .pill{background:#fff}
+tr.c .cab,tr.c .car{color:inherit;opacity:.75}
+@media (prefers-color-scheme:dark){tr.c.cl td{background:color-mix(in srgb,var(--rb) 16%,var(--card));color:var(--ink)}}
+.cod{color:var(--mut);font-size:13px;margin-right:6px}
+.car{display:inline-block;width:16px;color:var(--mut)}
+.pill{display:inline-block;min-width:64px;text-align:center;padding:2px 8px;border-radius:999px;font-weight:700}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-at{background:var(--atbg);color:var(--at)}.p-bad{background:var(--badbg);color:var(--bad)}.p-na{color:var(--na)}
+tr.s .pill{background:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mut);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.msg{padding:40px 0;text-align:center;color:var(--mut)}
+.msg button{margin-top:12px;font:600 15px Inter,sans-serif;padding:10px 18px;min-height:44px;border-radius:10px;border:0;background:var(--roxo);color:#fff;cursor:pointer}
+footer{color:var(--mut);font-size:14px;max-width:1240px;margin:24px auto 0}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hc{display:none}
+@media(max-width:600px){.opt{display:none}.hl{display:none}.hc{display:inline}table{font-size:13px}td,th{padding:7px 4px}
+ .pill{min-width:50px;padding:2px 5px}.tabs button{padding:10px 12px}.card{padding:12px}main{padding:14px 10px 32px}.box{padding:12px 10px}
+ td:first-child{padding-left:calc(4px + var(--d,0)*12px)}.cod{display:block;margin:0}}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .4s ease}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <div class="tt">
+  <div><div class="sub">PCP · Acompanhamento</div><h1>Aderência ao plano</h1></div>
+  <div class="sub" id="upd">Carregando…</div>
+ </div>
+ <div class="tabs" role="tablist" aria-label="Período">
+  <button role="tab" data-v="dia" aria-selected="true">Dia</button>
+  <button role="tab" data-v="semana" aria-selected="false">Semana</button>
+  <button role="tab" data-v="mes" aria-selected="false">Mês</button>
+ </div>
+</div></header>
+<main><div class="wrap" id="app"><div class="msg">Carregando os dados da PCP…</div></div></main>
+<footer id="foot" hidden>
+ <div class="legend" id="leg"></div>
+ <p>Mesma regra da aba Acompanhamento: dentro da tolerância vale o percentual real; fora dela o desvio que passa da tolerância é descontado. Grupos e totais ponderam os itens pelo planejado, então o excesso de um item não compensa a falta de outro. O dia de hoje aparece como parcial até fechar os turnos.</p>
+</footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+const DS=['dom','seg','ter','qua','qui','sex','sáb'];
+const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let D=null,st={v:'dia',dia:null,sem:null,mes:null,foco:null,q:'',fora:false,open:new Set()};
+try{const s=JSON.parse(localStorage.getItem('aderencia')||'{}');if(s.v)st.v=s.v;if(s.fora)st.fora=true}catch(e){}
+const salvar=()=>{try{localStorage.setItem('aderencia',JSON.stringify({v:st.v,fora:st.fora}))}catch(e){}};
+
+function faixa(a){if(a==null)return'na';const t=D.tol;if(a>=1-t-1e-9&&a<=1+t+1e-9)return'ok';if(a>=1-2*t-1e-9&&a<1-t)return'at';return'bad'}
+const pct=a=>a==null?'—':(a*100).toFixed(1).replace('.',',')+'%';
+const un=i=>D.linhas[i].u==='cab'?' cab':' kg';
+const num=x=>x==null?'—':nf.format(x);
+// nome curto das linhas/grupos: tira o que vem depois de "—" ou "|" e os parênteses
+function curto(i){
+ const l=D.linhas[i];if(D.tipo[i]==='k')return l.d;
+ let s=l.d.replace(/^[▶►\s]+/,'');
+ if(l.a==='INFORMATIVO'&&s.includes('—'))s=s.split('—')[1];
+ s=s.split(/\s+[—|]\s*/)[0].replace(/\s*\([^)]*\)/g,'').trim()||l.d;
+ if(s===s.toUpperCase())s=s.charAt(0)+s.slice(1).toLowerCase();
+ return s.charAt(0).toUpperCase()+s.slice(1);
+}
+
+async function carregar(){
+ try{
+  const r=await fetch('dados.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error(r.status);
+  const novo=await r.json();
+  const prim=!D;D=novo;preparar(prim);render();
+ }catch(e){if(!D)$('#app').innerHTML='<div class="msg">Não consegui carregar os dados.<br><button id="tenta">Tentar de novo</button></div>',$('#tenta').onclick=carregar}
+}
+function preparar(prim){
+ const L=D.linhas,f=(p)=>L.findIndex(p);
+ D.cards=[[f(l=>/^total geral$/i.test(l.d)),'Total geral'],[f(l=>l.a==='TOTAL'&&/abate/i.test(l.d)),'Abate'],
+  [f(l=>l.a==='LINHA'&&/^corte\b/i.test(l.d)),'Corte'],[f(l=>l.a==='TOTAL'&&/industrializ/i.test(l.d)),'Industrializados']].filter(c=>c[0]>=0);
+ D.diasV=D.dias.filter(d=>d.d<=D.ref);
+ D.semV=D.semanas.filter(s=>s.ini<=D.ref);
+ // grupo (LINHA/PROCESSO/...) > subgrupo MP > SKU
+ let g1=-1,g2=-1;const kids={};
+ D.tipo=L.map((l,i)=>{
+  if(l.a==='TOTAL'){g1=g2=-1;return's'}
+  if(l.a==='MP'&&g1>=0){g2=i;kids[i]=[];kids[g1].push(i);return'm'}
+  if(/^[A-ZÇÃÉ]+$/.test(l.a)){g1=i;g2=-1;kids[i]=[];return'g'}
+  const p=g2>=0?g2:g1;if(p>=0)kids[p].push(i);return'k'});
+ D.estilo=L.some(l=>l.bg);
+ D.pai=[];D.kids=kids;Object.keys(kids).forEach(g=>kids[g].forEach(k=>D.pai[k]=+g));
+ const fech=D.diasV.filter(d=>d.d<D.ref);
+ if(prim||!D.diasV.some(d=>d.d===st.dia))st.dia=(fech.length?fech[fech.length-1]:D.diasV[D.diasV.length-1]||{}).d;
+ if(prim||!D.semV.some(s=>s.ini===st.sem))st.sem=(D.semV[D.semV.length-1]||{}).ini;
+ if(prim||!D.meses.some(m=>m.ini===st.mes))st.mes=(D.meses[D.meses.length-1]||{}).ini;
+ if(st.foco==null&&D.cards.length)st.foco=D.cards[0][0];
+ const g=dt(D.gerado.slice(0,10));
+ $('#upd').textContent='Atualizado '+DS[g.getDay()]+' '+dm(D.gerado)+' às '+D.gerado.slice(11,16);
+ const t=Math.round(D.tol*100);
+ $('#leg').innerHTML=`<span style="--c:var(--ok)">${100-t}% a ${100+t}%</span><span style="--c:var(--at)">${100-2*t}% a menos de ${100-t}%</span><span style="--c:var(--bad)">demais faixas</span><span style="--c:var(--na)">sem plano para comparar</span>`;
+ $('#foot').hidden=false;
+}
+function rec(i){
+ if(st.v==='dia'){const d=D.dias.find(x=>x.d===st.dia),v=d&&d.v[i];if(!v)return null;
+  const r={p:v[0],m:v[1],t:v[2],n:v[3],r:v[4],a:v[5]};if(st.dia===D.ref&&!(r.r>0))r.a=null;return r}
+ if(st.v==='semana'){const s=D.semanas.find(x=>x.ini===st.sem),v=s&&s.v[i];return v?{pc:v[0],p:v[1],r:v[2],a:v[3]}:null}
+ const m=D.meses.find(x=>x.ini===st.mes),v=m&&m.v[i];return v?{p:v[0],r:v[1],a:v[2]}:null;
+}
+function periodo(){
+ if(st.v==='dia'){const p=st.dia===D.ref;return`${DS[dt(st.dia).getDay()]} ${dm(st.dia)}${p?' · hoje, parcial: turnos ainda em apontamento':''}`}
+ if(st.v==='semana'){const s=D.semanas.find(x=>x.ini===st.sem);if(!s)return'';const ate=s.fim<D.ref?s.fim:addD(D.ref,-1);
+  return`Semana de ${dm(s.ini)} a ${dm(s.fim)} · `+(ate<s.ini?'ainda sem dia fechado':(s.fim<D.ref?'semana fechada':'acumulado até '+dm(ate)))}
+ const m=D.meses.find(x=>x.ini===st.mes);return m?'Mês '+m.nome:'';
+}
+function chips(){
+ let it=[];
+ if(st.v==='dia')it=D.diasV.map(d=>[d.d,`${DS[dt(d.d).getDay()]} <small>${dm(d.d)}</small>`+(d.d===D.ref?' <small>· hoje</small>':''),d.d===st.dia]);
+ else if(st.v==='semana')it=D.semV.map(s=>[s.ini,`${dm(s.ini)} <small>a ${dm(s.fim)}</small>`,s.ini===st.sem]);
+ else it=D.meses.map(m=>[m.ini,esc(m.nome),m.ini===st.mes]);
+ return`<div class="chips" id="chips">${it.map(c=>`<button data-k="${c[0]}" aria-pressed="${c[2]}">${c[1]}</button>`).join('')}</div>`;
+}
+function cards(){
+ return`<div class="cards">${D.cards.map(([i,nome])=>{const r=rec(i),a=r&&r.a,f=faixa(a),w=a==null?0:Math.min(100,a*100);
+  const kv=r?`Real <b>${num(r.r)}${un(i)}</b> de <b>${num(r.p)}${un(i)}</b>`:'Sem plano no período';
+  return`<button class="card" data-i="${i}" aria-pressed="${st.foco===i}"><h2>${esc(nome)}</h2><div class="big ${f}">${pct(a)}</div><div class="kv">${kv}</div><div class="meter"><i style="width:${w}%;background:var(--${f==='na'?'line':f})"></i></div></button>`}).join('')}</div>`;
+}
+function regua(){
+ const nome=(D.cards.find(c=>c[0]===st.foco)||[0,esc(D.linhas[st.foco]?.d)])[1];
+ return`<section class="box"><h2>Aderência dia a dia — ${esc(nome)}</h2><p class="hint">Dias fechados das últimas semanas. A faixa verde é a meta (${100-Math.round(D.tol*100)}% a ${100+Math.round(D.tol*100)}%). Toque num dia para abrir o detalhe; toque num cartão acima para trocar a área.</p><div class="fig"><svg id="sv" role="img" aria-label="Aderência diária"></svg></div></section>`;
+}
+function desenhar(){
+ const s=$('#sv');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const ds=D.dias.filter(d=>d.d<D.ref),pts=ds.map(d=>({d:d.d,a:d.v[st.foco]?d.v[st.foco][5]:null}));
+ const top=Math.max(1.2,...pts.map(p=>p.a||0)),l=40,r=8,t=10,b=34,iw=W-l-r,ih=H-t-b,y=v=>t+ih-(v/top)*ih;
+ const n=pts.length||1,gap=6,step=iw/n,bw=Math.max(4,step-gap),estreito=W<520;
+ let o=`<rect x="${l}" y="${y(1+D.tol)}" width="${iw}" height="${y(1-D.tol)-y(1+D.tol)}" fill="var(--band)"/>`;
+ [0,.5,1].forEach(v=>{o+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${v*100}%</text>`});
+ pts.forEach((p,k)=>{const x=l+k*step+gap/2;
+  if(p.a!=null){const f=faixa(p.a);o+=`<rect class="bar bar-${f}" data-d="${p.d}" x="${x}" y="${y(p.a)}" width="${bw}" height="${Math.max(1,y(0)-y(p.a))}" rx="2"${p.d===st.dia&&st.v==='dia'?' stroke="var(--ink)" stroke-width="2"':''}><title>${dm(p.d)}: ${pct(p.a)}</title></rect>`}
+  const wd=dt(p.d).getDay();
+  if(!estreito||wd===1)o+=`<text x="${x+bw/2}" y="${H-b+16}" text-anchor="middle">${estreito?dm(p.d):DS[wd][0].toUpperCase()}</text>`;
+  if(!estreito&&wd===1)o+=`<text x="${x}" y="${H-4}">${dm(p.d)}</text>`;
+ });
+ if(!pts.length)o+=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Sem dias fechados</text>`;
+ s.innerHTML=o;
+}
+function tabela(){
+ const L=D.linhas,cols=st.v==='dia'?[['Planejado','p'],['Manhã','m',1],['Tarde','t',1],['Noite','n',1],['Realizado','r'],['Diferença','dif',1]]
+  :st.v==='semana'?[['Plano semana','pc',1],['Plan. acumulado','p'],['Realizado','r'],['Diferença','dif',1]]:[['Planejado','p'],['Realizado','r'],['Diferença','dif',1]];
+ const q=st.q.trim().toLowerCase(),R=L.map((l,i)=>rec(i));
+ const bate=i=>{if(!q)return true;for(let j=i;j!=null;j=D.pai[j])if((L[j].a+' '+L[j].d+' '+curto(j)).toLowerCase().includes(q))return true;return false};
+ const ruim=i=>R[i]&&R[i].a!=null&&faixa(R[i].a)!=='ok';
+ const kidsV=g=>(D.kids[g]||[]).filter(k=>D.tipo[k]==='m'?grpV(k):(R[k]&&bate(k)&&(!st.fora||ruim(k))));
+ const grpV=g=>kidsV(g).length>0||(R[g]&&bate(g)&&(!st.fora||ruim(g)));
+ let h='';
+ function grp(i,d){
+  const ks=kidsV(i),ab=st.open.has(i)||(q&&ks.length);
+  h+=linha(i,R[i],(D.tipo[i]==='m'?'g m':'g')+(ks.length?' x':''),`<span class="car">${ks.length?(ab?'▾':'▸'):''}</span>`,d,ks.length?`tabindex="0" aria-expanded="${!!ab}"`:'');
+  if(ab)ks.forEach(k=>{if(D.tipo[k]==='m')grp(k,d+1);else h+=linha(k,R[k],'k',`<span class="cod">${esc(L[k].a)}</span>`,d+1)});
+ }
+ L.forEach((l,i)=>{
+  if(/^total geral$/i.test(l.d))return;
+  const tp=D.tipo[i];
+  if(tp==='s'){if(!q)h+=linha(i,R[i],'s','',0);return}
+  if(tp==='g'&&grpV(i))grp(i,0);
+ });
+ function linha(i,r,cl,pre,d,attr=''){
+  const c=cols.map(([,k,o])=>{let v=r?(k==='dif'?(r.r!=null&&r.p!=null?r.r-r.p:null):r[k]):null;
+   return`<td${o?' class="opt"':''}>${v==null?'':(k==='dif'&&v>0?'+':'')+num(v)}</td>`}).join('');
+  const a=r?r.a:null,f=faixa(a),l=L[i];let sty='';
+  if(D.estilo&&D.tipo[i]!=='k'){
+   cl=cl.replace(/\b[sm]\b/g,'').trim();
+   if(l.bg){const n=parseInt(l.bg,16),lum=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;
+    cl+=' c '+(lum<0.5?'cd':'cl')+(l.b?' b':'');sty=` style="--rb:#${l.bg};--rf:#${l.fg||'000000'}"`}
+   else cl+=' w';
+  }
+  return`<tr class="${cl}" data-i="${i}"${sty} ${attr}><td style="--d:${d}">${pre}${esc(curto(i))}${L[i].u==='cab'?' <span class="cab">(cab)</span>':''}</td>${c}<td><span class="pill p-${f}">${pct(a)}</span></td></tr>`;
+ }
+ return`<section class="box"><div class="tools"><div><h2>Por linha de produção</h2><p class="hint">Toque numa linha para ver os itens.</p></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px"><input id="q" type="search" placeholder="Buscar item ou código" value="${esc(st.q)}" aria-label="Buscar item">
+  <label><input id="fora" type="checkbox"${st.fora?' checked':''}> Só fora da meta</label></div></div>
+  <div class="scroll"><table><thead><tr><th>Linha / item</th>${cols.map(c=>`<th${c[2]?' class="opt"':''}><span class="hl">${c[0]}</span><span class="hc">${c[0]==='Planejado'||c[0]==='Plan. acumulado'?'Plan.':'Real'}</span></th>`).join('')}<th><span class="hl">Aderência</span><span class="hc">Ader.</span></th></tr></thead><tbody id="tb">${h||'<tr><td colspan="9" class="na">Nada para mostrar neste filtro.</td></tr>'}</tbody></table></div></section>`;
+}
+function render(){
+ if(!D)return;
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===st.v));
+ const foco=document.activeElement&&document.activeElement.id==='q';
+ $('#app').innerHTML=chips()+`<p class="per">${esc(periodo())}</p>`+cards()+regua()+tabela();
+ desenhar();
+ if(foco){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+ const cs=$('#chips'),c=$('#chips [aria-pressed=true]');if(c)cs.scrollLeft=c.offsetLeft-cs.offsetLeft-cs.clientWidth/2+c.offsetWidth/2;
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.v=b.dataset.v;salvar();render()});
+$('#app').addEventListener('click',e=>{
+ const ch=e.target.closest('#chips button');if(ch){const k=ch.dataset.k;if(st.v==='dia')st.dia=k;else if(st.v==='semana')st.sem=k;else st.mes=k;render();return}
+ const cd=e.target.closest('.card');if(cd){st.foco=+cd.dataset.i;render();return}
+ const br=e.target.closest('.bar');if(br){st.v='dia';st.dia=br.dataset.d;salvar();render();return}
+ const g=e.target.closest('tr.g.x');if(g){const i=+g.dataset.i;st.open.has(i)?st.open.delete(i):st.open.add(i);render()}
+});
+$('#app').addEventListener('keydown',e=>{const g=e.target.closest('tr.g.x');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.click()}});
+$('#app').addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;render()}});
+$('#app').addEventListener('change',e=>{if(e.target.id==='fora'){st.fora=e.target.checked;salvar();render()}});
+const ro=new ResizeObserver(()=>desenhar());ro.observe(document.body);
+carregar();
+setInterval(()=>{if(!document.hidden)carregar()},5*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)carregar()});
+}
+</script>
+</body>
+</html>
