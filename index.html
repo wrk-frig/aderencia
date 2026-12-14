@@ -198,12 +198,16 @@ function preparar(prim){
  // prévia = semana depois da semana de hoje (plano ainda não validado; validação na sexta)
  D.fimSemRef=addD(D.ref,6-((dt(D.ref).getDay()+6)%7));
  // grupo (LINHA/PROCESSO/...) > subgrupo MP > SKU
+ // subgrupo MP com "k" (linhas que o SUBTOTAL dele soma): só esses itens ficam dentro dele;
+ // os demais itens abaixo ficam no grupo de cima. Sem "k" (dados antigos), vale a posição.
+ const memb={},usaK=L.some(l=>l.a==='MP'&&Array.isArray(l.k));
+ L.forEach((l,i)=>{if(l.a==='MP'&&Array.isArray(l.k))l.k.forEach(k=>{if(k>i)memb[k]=i})});
  let g1=-1,g2=-1;const kids={};
  D.tipo=L.map((l,i)=>{
   if(l.a==='TOTAL'){g1=g2=-1;return's'}
   if(l.a==='MP'&&g1>=0){g2=i;kids[i]=[];kids[g1].push(i);return'm'}
   if(/^[A-ZÇÃÉ]+$/.test(l.a)){g1=i;g2=-1;kids[i]=[];return'g'}
-  const p=g2>=0?g2:g1;if(p>=0)kids[p].push(i);return'k'});
+  const p=memb[i]!=null&&kids[memb[i]]?memb[i]:usaK?g1:(g2>=0?g2:g1);if(p>=0)kids[p].push(i);return'k'});
  D.estilo=L.some(l=>l.bg);
  D.pai=[];D.kids=kids;Object.keys(kids).forEach(g=>kids[g].forEach(k=>D.pai[k]=+g));
  const fech=D.diasV.filter(d=>d.d<D.ref);
